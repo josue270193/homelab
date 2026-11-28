@@ -15,6 +15,7 @@ Photo and video backup from the phone (#124), reachable **only over Tailscale**.
 | ML models | volume `homelab_immich-model-cache` (re-downloaded if lost) |
 | Health | image `HEALTHCHECK`s (`immich-server`: `/api/server/ping`) |
 | DB backups | daily `pg_dump` of `immich` by `postgres-backup`, with the other DBs |
+| Video transcoding | VAAPI on the RX 9070 XT (`/dev/dri/renderD128`), see below |
 | Disk alert | `disk-alert` → Uptime Kuma Push monitor at 80% of `/` (see below) |
 
 ## Why tailnet only
@@ -152,6 +153,57 @@ backup keeps working).
 
 If you also use OpenCloud's automatic upload ([docs/files.md](files.md#android-phone)), pick one
 for photos so they aren't uploaded twice.
+
+## Hardware video transcoding (VAAPI, #158)
+
+Immich re-encodes every uploaded video into a smaller H.264 copy for playback (originals are kept).
+On the PC this runs on the **AMD Radeon RX 9070 XT** through VAAPI instead of the CPU.
+
+- `compose.yaml` gives `immich-server` only the GPU's render node (`/dev/dri/renderD128`) and the
+  host `render` group (GID 989), from upstream's `hwaccel.transcoding.yml` (`vaapi`), minus `card*`,
+  which is for display. Override with `IMMICH_RENDER_DEVICE` / `IMMICH_RENDER_GID` in `.env` if the
+  node or GID change (`ls -l /dev/dri`, `getent group render`).
+- The Mac has no `/dev/dri`: `compose.override.yaml` resets both, so dev transcodes on the CPU.
+- Driver: the image's Mesa 25.0.7 `radeonsi` knows the card (gfx1201, RDNA4). Check it with:
+  ```bash
+  docker compose exec immich-server /usr/lib/jellyfin-ffmpeg/vainfo --display drm --device /dev/dri/renderD128
+  ```
+  It should list `VAProfileH264High` and `VAProfileHEVCMain` with `VAEntrypointEncSlice` (encode) and
+  `VAEntrypointVLD` (decode). A line `amdgpu: os_same_file_description couldn't determine ...` is
+  harmless: Docker's seccomp profile blocks the `kcmp` check Mesa does.
+
+**Turn it on** (stored in Immich's DB, not in git): *Administration → Settings → Video transcoding
+settings → Hardware acceleration*:
+
+| Setting | Value |
+|---|---|
+| Acceleration API | **VAAPI** |
+| Hardware decoding | **on** |
+| Constant quality mode | Auto |
+| (everything else) | defaults: H.264, target 720p, CRF 23 |
+
+Then *Administration → Jobs → Transcode videos → Missing* for videos uploaded before.
+
+**Measured on the PC** (2026-11-28): a 30 s 4K 30 fps HEVC clip (153 MB, noisy so it doesn't
+compress trivially) to Immich's defaults (H.264 720p, quality 23), with the image's own ffmpeg:
+
+| | Wall time | CPU time | Output |
+|---|---|---|---|
+| CPU (`libx264`, preset ultrafast, CRF 23) | 10.5 s | 35.4 s (≈3.3 of 8 cores busy) | 19 MB |
+| **VAAPI** (hw decode + `h264_vaapi`, QP 23) | **4.2 s** | **0.4 s** | 21 MB |
+
+About 2.5× faster and ~85× less CPU, so uploads don't make the rest of the stack sluggish. VAAPI
+output is slightly bigger at the same quality setting; fine for a playback copy.
+
+**Check it is used:** `docker compose logs immich-server | grep -i 'transcoding video'` shows
+`Transcoding video <id> with VAAPI-accelerated encoding and decoding`, and `amdgpu_top` (or
+`radeontop`) on the host shows the video engine (VCN) busy while it runs.
+
+**Fall back to CPU:** set *Hardware acceleration* to **Disabled** (takes effect for the next job).
+If the device itself is the problem (e.g. a new GPU), also delete the `devices`/`group_add` lines
+of `immich-server`. A failing hardware job doesn't need you: Immich retries it with software
+decoding, then with acceleration disabled, and logs `Retrying with VAAPI ...` (an error line worth
+reading if it shows up often).
 
 ## Disk usage alert
 
