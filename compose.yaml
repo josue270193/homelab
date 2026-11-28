@@ -477,6 +477,21 @@ services:
       # `forgejo-runner` below.
       FORGEJO__actions__ENABLED: "true"
       FORGEJO__actions__DEFAULT_ACTIONS_URL: https://data.forgejo.org
+      # Instance commit signing (#138): merges, squashes, rebases and web edits are signed with
+      # Forgejo's own SSH key, so they pass `main`'s signed-commits rule (applied to admins too).
+      # `_0X2E_` is how a dot in a section name is written in these variables ([repository.signing]).
+      # The key lives in data/forgejo/signing/ (never in git; creation/rotation: docs/forgejo.md).
+      # Every rule is set explicitly: dropping a variable later would NOT reset app.ini.
+      FORGEJO__repository_0X2E_signing__FORMAT: ssh
+      FORGEJO__repository_0X2E_signing__SIGNING_KEY: /var/lib/gitea/signing/forgejo_signing_ed25519.pub
+      FORGEJO__repository_0X2E_signing__SIGNING_NAME: Forgejo (git.${DOMAIN:-localhost})
+      FORGEJO__repository_0X2E_signing__SIGNING_EMAIL: noreply@git.${DOMAIN:-localhost}
+      # Forgejo's defaults, spelled out: sign only for users with a key on their account AND 2FA,
+      # and only on top of signed history. Otherwise the merge is refused, never made unsigned.
+      FORGEJO__repository_0X2E_signing__MERGES: pubkey, twofa, basesigned, commitssigned
+      FORGEJO__repository_0X2E_signing__CRUD_ACTIONS: pubkey, twofa, parentsigned
+      FORGEJO__repository_0X2E_signing__INITIAL_COMMIT: always
+      FORGEJO__repository_0X2E_signing__WIKI: never
     volumes:
       - ./data/forgejo:/var/lib/gitea
     healthcheck:

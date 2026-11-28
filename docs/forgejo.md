@@ -89,9 +89,73 @@ git fetch origin && git branch -u origin/main main
   `https://github.com/josue270193/homelab.git`, sync on push plus every 8 h. It authenticates
   with a fine-grained GitHub token (Contents: read and write, this repo only) stored in Forgejo,
   never in git. If the token expires the mirror shows `last_error`: create a new one and update it there.
-- **Branch protection on `main`:** no direct pushes, signed commits required. Each committer's
-  GPG key must be added under **Settings → SSH / GPG keys** for commits to show as verified.
+- **Branch protection on `main`:** no direct pushes, signed commits required, **applied to
+  administrators too**. Each committer's SSH (or GPG) signing key must be added under **Settings →
+  SSH / GPG keys** for their commits to show as verified. Merges made in the web UI are signed by
+  Forgejo itself ([Commit signing](#commit-signing-138)), so any merge style works.
 - **CLI:** `gt` (the Gitea CLI) talks to Forgejo; see CLAUDE.md for the commands.
+
+## Commit signing (#138)
+
+`main` only accepts signed commits, and the rule applies to admins. Commits you push are signed
+by you (your SSH key, see README). Commits **Forgejo** creates (merge, squash and rebase in the web UI,
+web edits, a new repo's initial commit) are signed with the instance's own SSH key, so they are
+accepted too and show as verified.
+
+| | |
+|---|---|
+| Format | SSH (`[repository.signing] FORMAT = ssh`; preferred over GPG by the Forgejo docs) |
+| Private key | `data/forgejo/signing/forgejo_signing_ed25519` (mode 600, uid 1000, **never in git**) |
+| Public key | `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHt6uRVLQhJeBRRQZyPGJuCyG4XFaPr754SdVC7WgNZh Forgejo instance signing key (git.josuedev.dpdns.org)` |
+| Fingerprint | `SHA256:UQ3T6yvt+CjxAL8b9INk+7ya4wQFXL7aDchdzpE2Y80` |
+| Signer shown | `Forgejo (git.<domain>)` / `noreply@git.<domain>` |
+| Config | `FORGEJO__repository_0X2E_signing__*` in `compose.yaml` (`_0X2E_` = the dot in the section name) |
+
+When Forgejo signs (Forgejo's defaults, set explicitly in `compose.yaml`):
+
+- **Merges** (`MERGES = pubkey, twofa, basesigned, commitssigned`): only if the person merging has a
+  key on their account **and** 2FA, `main` is already signed, and every commit in the PR is
+  signed. Otherwise the merge button is refused (`won't sign: twofa`, `won't sign: commitssigned`, ...),
+  never turned into an unsigned commit.
+- **Web edits** (`CRUD_ACTIONS = pubkey, twofa, parentsigned`), **initial commit** (`always`),
+  **wiki** (`never`).
+
+Every rule is set explicitly because Forgejo writes these variables into `app.ini` on start but
+never removes them: deleting one from `compose.yaml` later would keep the old value. To change a
+rule, change its value.
+
+### Creating the key (once, done on 2026-11-28)
+
+As your user (uid 1000, same as the container's `git` user), from the main checkout:
+
+```bash
+install -d -m 700 data/forgejo/signing
+ssh-keygen -t ed25519 -N "" -C "Forgejo instance signing key (git.<domain>)" \
+  -f data/forgejo/signing/forgejo_signing_ed25519
+docker compose up -d forgejo
+```
+
+No passphrase: Forgejo signs unattended. The key is as sensitive as `app.ini`: whoever has it can
+make commits that show as verified by this instance.
+
+Check: `docker compose exec forgejo grep -A3 'repository.signing' /var/lib/gitea/custom/conf/app.ini`,
+then merge a PR in the web UI and look for the green *Signed by Forgejo* badge on the merge commit.
+
+### Backup
+
+It is part of `data/forgejo` (see [Backups](#backups)). If it is lost, make a new one (rotation
+below): nothing breaks except that old Forgejo-signed commits no longer show as verified.
+
+### Rotation
+
+1. Move the old key aside (`mv data/forgejo/signing data/forgejo/signing.old`) and create a new one as above.
+2. `docker compose up -d forgejo`, then update the public key and fingerprint in this table.
+3. Forgejo only checks its own signatures against the **current** key, so commits it signed with the
+   old key turn *unverified* in the UI. That is cosmetic: git history and the protection rule (which
+   checks new commits only) are unaffected.
+
+GitHub mirror: Forgejo-signed commits show as *Unverified* on GitHub, because GitHub doesn't know
+this key. That is expected; the mirror is read-only.
 
 ## CI: Forgejo Actions (#121)
 
@@ -247,7 +311,7 @@ mirrored**) until offsite backups exist (#126).
 ## Backups
 
 - The `forgejo` database is in the nightly `pg_dump` (`BACKUP_DATABASES` on `postgres-backup`).
-- `data/forgejo` (the repositories themselves and `app.ini`) must be backed up with the rest of
+- `data/forgejo` (the repositories themselves, `app.ini` and the signing key) must be backed up with the rest of
   `data/`: offsite backups are #126. Until then, the GitHub push mirror (#120) is the offsite copy
   of the code.
 - Restore: stop `forgejo`, restore `data/forgejo`, `pg_restore -d forgejo --clean` the latest

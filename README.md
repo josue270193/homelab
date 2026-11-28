@@ -496,8 +496,9 @@ Dockge's last release is 1.5.0 (Mar 2025); revisit if it stays unmaintained.
 - Service data (bind mounts under `data/`, `volumes/`, `backups/`) is git-ignored.
 - Databases are never published; they live only on the `internal` network.
 - Services are exposed only through Traefik labels.
-- `main` only changes through PRs on Forgejo and only accepts GPG-signed commits, enforced by its
-  branch protection rule. Every push to `main` is mirrored to GitHub.
+- `main` only changes through PRs on Forgejo and only accepts signed commits, enforced by its
+  branch protection rule (admins included). Merges made in the Forgejo UI are signed by Forgejo's
+  own key ([docs/forgejo.md](docs/forgejo.md#commit-signing-138)). Every push to `main` is mirrored to GitHub.
 - Each issue is worked in its own git worktree under `.worktrees/` (git-ignored), never by switching
   branches in the main checkout; the worktree and local branch are removed once the PR is merged.
   Details and commands in CLAUDE.md. `docker compose up` only runs from the main checkout.

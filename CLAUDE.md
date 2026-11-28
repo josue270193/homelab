@@ -26,7 +26,8 @@ mirror: never open issues or PRs there. Use the `gt` CLI (Gitea/Forgejo), not `g
 4. Verify acceptance criteria yourself (`docker compose config`, `curl`, healthchecks) and
    report the evidence before saying it is done.
 5. Open a PR on Forgejo (`gt pr create`) with `Closes #<number>` in the body. Commits must be
-   GPG-signed (`main` requires signed commits).
+   signed (`git commit -S`; `main` requires signed commits). Any merge style in the Forgejo UI
+   works: Forgejo signs merge/squash/rebase commits with its own key (docs/forgejo.md).
 6. **After the PR is merged, clean up locally** (from the main checkout):
    ```bash
    git fetch --prune origin

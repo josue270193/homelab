@@ -185,6 +185,8 @@ GitHub stays as a public push mirror. Photos and files are private (Tailscale on
   AC: Nextcloud vs Seafile decided (→ OpenCloud + Euro-Office instead, docs/files.md); Tailscale only; desktop + phone sync.
 - **10.8 Backups for user data** (#126)
   AC: encrypted offsite (restic), daily, alerts; restore tested.
+- **10.10 Forgejo signing key** (#138)
+  AC: web merges (merge/squash/rebase) signed by Forgejo's own SSH key and verified; `main` rule applies to admins.
 - **10.11 Homelab SMTP relay** (#145)
   AC: internal-only SMTP container; apps send through it; delivers via SES; no open relay.
 
