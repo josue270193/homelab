@@ -195,14 +195,15 @@ compress trivially) to Immich's defaults (H.264 720p, quality 23), with the imag
 About 2.5× faster and ~85× less CPU, so uploads don't make the rest of the stack sluggish. VAAPI
 output is slightly bigger at the same quality setting; fine for a playback copy.
 
-**Check it is used:** while a video transcodes, `docker compose logs immich-server | grep -i vaapi`
-shows the ffmpeg command with `-hwaccel vaapi` / `h264_vaapi`, and `amdgpu_top` (or `radeontop`)
-on the host shows the encoder (VCN) busy.
+**Check it is used:** `docker compose logs immich-server | grep -i 'transcoding video'` shows
+`Transcoding video <id> with VAAPI-accelerated encoding and decoding`, and `amdgpu_top` (or
+`radeontop`) on the host shows the video engine (VCN) busy while it runs.
 
 **Fall back to CPU:** set *Hardware acceleration* to **Disabled** (takes effect for the next job).
 If the device itself is the problem (e.g. a new GPU), also delete the `devices`/`group_add` lines
-of `immich-server`. Immich falls back to software per job when a hardware encode fails, and logs a
-warning.
+of `immich-server`. A failing hardware job doesn't need you: Immich retries it with software
+decoding, then with acceleration disabled, and logs `Retrying with VAAPI ...` (an error line worth
+reading if it shows up often).
 
 ## Disk usage alert
 
