@@ -188,18 +188,36 @@ forgejo-runner ──TLS──> runner-dind (its own dockerd, privileged) ──
 
 ### Registering the runner
 
-The runner is created through the API (repo-level, so it only serves this repo); the response's
-`uuid` and `token` go into `.env` as `FORGEJO_RUNNER_UUID` / `FORGEJO_RUNNER_TOKEN`:
+`homelab-pc` is a **user-level** runner for `josue` (#157): it runs the workflows of **every repo
+owned by `josue`** (`homelab`, `ig-dm-tester`, ...), not only this one. Repos owned by other users or
+orgs on the instance get no runner.
+
+It is registered with Forgejo's admin CLI and a secret we generate, so no API token with
+`write:user` is needed and the token is never printed. Forgejo derives the runner's UUID from the
+first 16 characters of the secret; the token is the whole 40-character secret.
 
 ```bash
-gt api /repos/josue/homelab/actions/runners -f name=homelab-pc -R josue/homelab   # prints uuid + token once
+umask 077
+secret=$(openssl rand -hex 20)
+printf '%s' "$secret" | docker compose exec -T forgejo forgejo forgejo-cli actions register \
+  --secret-stdin - --scope josue --name homelab-pc --labels ubuntu-latest   # prints the UUID
+# .env: FORGEJO_RUNNER_UUID=<printed UUID>   FORGEJO_RUNNER_TOKEN=$secret (edit the file, don't echo it)
 mkdir -p data/forgejo-runner        # as your user, before the first start
-docker compose up -d forgejo-runner # also starts runner-dind
+docker compose up -d --force-recreate forgejo-runner   # also starts runner-dind
 docker compose logs forgejo-runner  # "declared successfully"
 ```
 
-To rotate the token: delete the runner (**Settings → Actions → Runners**), register a new one and
-update `.env`.
+Check: **User settings → Actions → Runners** (or `gt api user/actions/runners`) shows `homelab-pc`
+as idle. Re-running the same command with the same secret is a no-op (it is idempotent).
+
+To rotate the token: run the command again with a **new** secret (UUID and token both change),
+update `.env`, recreate `forgejo-runner`, then delete the old runner in **User settings → Actions →
+Runners**.
+
+**Security:** every repo of `josue` can run jobs on `runner-dind` and reach the `ci` network
+(Forgejo's API and registry, never `internal`). Fine while all repos are your own. Never register
+it for an org with outside collaborators, and don't enable Actions on forks of other people's code
+without reading the workflow first.
 
 ### Registry (Forgejo packages)
 
@@ -303,7 +321,8 @@ mirrored**) until offsite backups exist (#126).
    once (`docker compose -f compose.yaml -f compose.override.yaml build api portfolio` and tag them
    as `git.<domain>/josue/homelab-*:latest`) or push any commit to `main` once the runner is up so CI
    republishes them.
-5. Runner: register a new one (above) and update `FORGEJO_RUNNER_UUID` / `FORGEJO_RUNNER_TOKEN`;
+5. Runner: register a new user-level one ([Registering the runner](#registering-the-runner)) and
+   update `FORGEJO_RUNNER_UUID` / `FORGEJO_RUNNER_TOKEN`;
    recreate the `REGISTRY_TOKEN` secret if the Forgejo DB was not restored.
 6. If Forgejo could not be restored at all: create the instance fresh (First start), push the
    mirror clone to it, then repoint `origin` (Clone and push above).
