@@ -805,7 +805,6 @@ services:
       - proxy      # egress to Tailscale coordination/relays (internal has none)
 
 volumes:
-  postgres-data:     # old Alpine cluster, unused since #124; kept for rollback, remove once happy
   postgres18-data:
   redis-data:
   uptime-kuma-data:

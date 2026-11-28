@@ -64,11 +64,10 @@ The old `postgres` ran `postgres:18.6-alpine3.24`. Its cluster can't just be reo
 differently on glibc, so Forgejo's and the API's text indexes would be silently wrong. So the data
 moves by dump and restore into a **new** volume, `homelab_postgres18-data`, with
 [`scripts/pg-migrate-vchord.sh`](../scripts/pg-migrate-vchord.sh). The old volume
-`homelab_postgres-data` stays untouched for rollback.
+`homelab_postgres-data` was kept for rollback until it was removed on 2026-11-28.
 
-**Do not run `scripts/deploy.sh` for this change.** The deploy.sh that pulls it is the old one, and
-its `docker compose up -d` would start the new image over the old data. After this change,
-deploy.sh refuses to run until the migration is done.
+Done on the PC on 2026-11-28 (all row counts matched). This change had to go out with the script, not
+`scripts/deploy.sh`: its `docker compose up -d` would have started the new image over the old data.
 
 On the PC, from the main checkout, with the old stack running:
 
@@ -93,18 +92,9 @@ On the Mac (dev), run the same script once too if a `homelab_postgres-data` volu
 (`docker volume ls`), before `docker compose up`.
 
 Afterwards, check: `git push` works, `https://git.<domain>` loads, the API monitor is green.
-Keep the old volume a week or two, then `docker volume rm homelab_postgres-data` and remove its
-line from `volumes:` in `compose.yaml`.
 
-### Rollback of the Postgres move
-
-The old volume still holds the data as of the migration (anything written after it is lost):
-
-```bash
-docker compose stop api forgejo-runner forgejo postgres-backup immich-server
-docker compose rm -f -s postgres
-git revert <this merge> && docker compose up -d --remove-orphans   # back to the alpine image on homelab_postgres-data
-```
+The old volume is gone, so there is no rollback to the Alpine image any more. Restores use the
+nightly dumps in `backups/postgres/` (README → Postgres backups).
 
 ## First setup (PC, once)
 
