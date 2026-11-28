@@ -693,6 +693,15 @@ services:
       # so moving to a bigger disk later is a config change (docs/photos.md).
       - ${IMMICH_LIBRARY_DIR:?set IMMICH_LIBRARY_DIR in .env}:/data
       - /etc/localtime:/etc/localtime:ro
+    # Hardware video transcoding (#158): the GPU's render node only (upstream's hwaccel.transcoding.yml
+    # `vaapi` maps all of /dev/dri; card* is display/modesetting and not needed). The host `render`
+    # group owns it, so the container joins that GID. Turn it on in Immich: Administration ->
+    # Video transcoding -> Hardware acceleration = VAAPI (docs/photos.md). The Mac has no
+    # /dev/dri: compose.override.yaml resets both.
+    devices:
+      - ${IMMICH_RENDER_DEVICE:-/dev/dri/renderD128}:/dev/dri/renderD128
+    group_add:
+      - ${IMMICH_RENDER_GID:-989}
     # The image has its own HEALTHCHECK (/api/server/ping); Traefik routes once it is healthy.
     depends_on:
       immich-db-init:

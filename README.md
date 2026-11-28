@@ -191,7 +191,7 @@ touches `compose.yaml` or `.env`.
 | `forgejo`             | `proxy`, `internal` | Self-hosted git ([docs/forgejo.md](docs/forgejo.md), `codeberg.org/forgejo/forgejo:17.0.1-rootless`). Public at `https://git.<domain>`, local at `git.localhost`; SSH only over Tailscale. Registration disabled. |
 | `opencloud`           | `proxy`    | File storage + sync ([docs/files.md](docs/files.md), `opencloudeu/opencloud-rolling:9.1.0`). Tailnet only at `https://files.<domain>` (Traefik entrypoint `tailnet`). No database. |
 | `euro-office`         | `proxy`    | Office editor for OpenCloud (WOPI), `ghcr.io/euro-office/documentserver:v9.3.7-1`. Tailnet only at `https://office.<domain>`. Stateless. |
-| `immich-server`       | `proxy`, `internal` | Photo/video backup ([docs/photos.md](docs/photos.md), `ghcr.io/immich-app/immich-server:v3.4.2`). Tailnet only at `https://photos.<domain>`. Library in `IMMICH_LIBRARY_DIR`. |
+| `immich-server`       | `proxy`, `internal` | Photo/video backup ([docs/photos.md](docs/photos.md), `ghcr.io/immich-app/immich-server:v3.4.2`). Tailnet only at `https://photos.<domain>`. Library in `IMMICH_LIBRARY_DIR`. Video transcoding on the GPU (VAAPI, `/dev/dri/renderD128`). |
 | `immich-machine-learning` | `proxy` | Faces + smart search for Immich (CPU). Egress only to download models; no route. |
 | `immich-db-init`      | `internal` | One-shot: creates the `immich` role + DB and its extensions (`vchord`, `earthdistance`) on Postgres, then exits. |
 | `disk-alert`          | `proxy`    | Every 5 min pushes disk usage of `/` and the photo library to an Uptime Kuma Push monitor; down at 80% ([docs/photos.md](docs/photos.md#disk-usage-alert)). |

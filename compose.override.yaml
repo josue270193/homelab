@@ -16,3 +16,9 @@ services:
       context: ./apps/portfolio
     image: homelab-portfolio:dev   # local tag; never overwrites the GHCR image
     pull_policy: build
+
+  # No GPU render node on the Mac: drop the VAAPI device from compose.yaml (#158). Immich transcodes
+  # on the CPU there (keep Hardware acceleration = Disabled in a dev instance).
+  immich-server:
+    devices: !reset []
+    group_add: !reset []
