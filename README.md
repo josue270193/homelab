@@ -207,8 +207,8 @@ variable on the proxy (see
 
 - Reachable only as `postgres:5432` from containers on `internal`; no host or LAN port.
 - Data in the named volume `homelab_postgres18-data` (mounted at `/var/lib/postgresql/data`; the image keeps the cluster in `18/` under it).
-  Until #124 it was `postgres:18.6-alpine3.24` on `homelab_postgres-data`; that volume is only kept for rollback
-  ([one-off move](docs/photos.md#one-off-moving-postgres-to-the-new-image-this-pr)).
+  Until #124 it was `postgres:18.6-alpine3.24` on `homelab_postgres-data` (moved by dump + restore, old volume
+  removed on 2026-11-28; [one-off move](docs/photos.md#one-off-moving-postgres-to-the-new-image-this-pr)).
 - `POSTGRES_*` from `.env` are applied **only when the volume is first created**. Changing the
   password later in `.env` does nothing; change it inside the DB (`ALTER USER ...`) instead.
 - Shell into it: `docker compose exec postgres psql -U homelab -d homelab`.
