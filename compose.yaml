@@ -521,7 +521,8 @@ services:
       traefik.http.services.forgejo.loadbalancer.server.port: "3000"
 
   # Forgejo Actions runner (E10, #121). Jobs run in containers on its OWN Docker daemon (runner-dind),
-  # never the host socket. Registered via the API; uuid + token in .env. Docs: docs/forgejo.md.
+  # never the host socket. User-level runner for `josue` (#157): runs every repo of that user.
+  # Registered with forgejo-cli; uuid + token in .env. Docs: docs/forgejo.md.
   forgejo-runner:
     image: code.forgejo.org/forgejo/runner:13.2.1
     restart: unless-stopped
