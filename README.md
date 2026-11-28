@@ -340,6 +340,7 @@ Monitors (Add New Monitor; interval 60 s, retries 2):
 | Forgejo (public) | HTTP(s) - Keyword | `https://git.josuedev.dpdns.org/api/healthz`, keyword `"pass"` | Forgejo + its DB through Cloudflare → tunnel → Traefik `public` |
 | Photos (tailnet) | HTTP(s) - Keyword | `https://photos.<domain>/api/server/ping`, keyword `pong` | Immich + Traefik `tailnet` + its certificate |
 | Disk usage | Push, heartbeat 600 s, retries 0 | URL in `DISK_ALERT_PUSH_URL` (host `uptime-kuma:3001`) | `/` and the photo library below 80% ([docs/photos.md](docs/photos.md#disk-usage-alert)) |
+| Dead-man's switch | HTTP(s), interval 60 s, retries 2 | the healthchecks.io ping URL (`https://hc-ping.com/<uuid>`) | sends the heartbeat to the external check below; red here = Kuma can't reach the internet |
 | Postgres backups | Push (later) | — | daily backup heartbeat; not wired yet (needs the push URL in `pg-backup.sh`) |
 
 Kuma is only on `proxy`: it can't reach `postgres` or `docker-socket-proxy` directly, on purpose.
@@ -352,6 +353,39 @@ Notifications (Settings → Notifications → Setup Notification → Telegram):
 3. **Test**, then enable **Default enabled / Apply on all existing monitors**.
 
 The bot token is stored only in Kuma's database, never in `.env` or git.
+
+### When the PC itself is down (dead-man's switch, #159)
+
+Kuma runs on the PC it watches: if the PC loses power, crashes, loses internet, or Docker or Kuma
+stops, Kuma can't send anything. So a check **outside** the homelab watches for Kuma's heartbeat:
+
+```
+uptime-kuma ──every 60 s── GET https://hc-ping.com/<uuid> ──> healthchecks.io
+                                                               no ping for 1 min + 5 min grace
+                                                               └─> Telegram (healthchecks.io's own bot)
+```
+
+Kuma pings only while its scheduler runs, so "Kuma dead or stuck" alerts too, with no extra container.
+The alert goes through healthchecks.io's own Telegram bot, not Kuma's, so it arrives when the
+homelab is completely offline. A recovery message follows when pings resume.
+
+Setup (once, free *Hobbyist* plan, 20 checks):
+
+1. <https://healthchecks.io> → sign up (email login link, no card).
+2. **Integrations → Telegram → Add Integration**: it opens a chat with **@HealthchecksBot**;
+   press **Start**, then follow the link it sends back to confirm. Optional: also keep **Email**.
+3. **Checks → Add Check**: name `homelab (Uptime Kuma)`, schedule **Simple**, **Period 1 minute**,
+   **Grace time 5 minutes**. Under *Integrations* of the check, enable Telegram. Copy its **ping
+   URL** (`https://hc-ping.com/<uuid>`).
+4. Kuma → **Add New Monitor**: type **HTTP(s)**, name `Dead-man's switch`, URL = the ping URL,
+   interval 60 s, retries 2. Save: healthchecks.io shows the check as **up** within a minute.
+
+The ping URL is the check's only secret: anyone with it can keep the check green. It lives only in
+healthchecks.io and Kuma's database, never in `.env` or git. To rotate it: check → *Settings* →
+*Change ping URL*, then update the Kuma monitor.
+
+Test: `docker compose stop uptime-kuma` → Telegram alert from @HealthchecksBot
+within ~6 min (period + grace) → `docker compose start uptime-kuma` → recovery message within a minute.
 
 ## If `data/` is lost
 
