@@ -26,13 +26,15 @@ export const socials: Social[] = [
 
 // `id` keys the project's texts in the dictionaries (projects.<id>).
 export type Project = {
-  id: "homelab";
+  id: "homelab" | "igdm";
   name: string;
   tech: string[];
   repo: string; // main source (Forgejo)
   mirror?: string; // read-only GitHub mirror, shown as a secondary link
-  demos?: { id: "whoami" | "api"; href: string }[];
+  demos?: { id: DemoId; href: string }[];
 };
+
+export type DemoId = "whoami" | "api";
 
 export const projects: Project[] = [
   {
@@ -45,5 +47,12 @@ export const projects: Project[] = [
       { id: "whoami", href: "https://whoami.josuedev.dpdns.org" },
       { id: "api", href: "https://api.josuedev.dpdns.org/actuator/health" },
     ],
+  },
+  {
+    // Local-only on purpose (no auth on its page), so no live demo (#165).
+    id: "igdm",
+    name: "IG DM tester",
+    tech: ["Python", "FastAPI", "SQLite", "Ollama", "Docker", "Forgejo Actions"],
+    repo: "https://git.josuedev.dpdns.org/josue/ig-dm-tester",
   },
 ];

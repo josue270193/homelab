@@ -29,7 +29,11 @@ Content lives in two places:
   `npm run build` (TypeScript).
 
 To add a project, add it to `projects` in `profile.ts` (with an `id`) and add its texts under
-`projects.<id>` in **every** dictionary. To add a language, add it to `locales` in
+`projects.<id>` in **every** dictionary (`demos: {}` if it has no live demo, like `igdm`).
+
+Projects are the first section (`01`), first in the nav, and the header has a primary
+"View projects" button to `#projects` next to the secondary "Download CV" (#165). Current
+projects: **Homelab** and **IG DM tester** (local-only, so source link only). To add a language, add it to `locales` in
 [`src/content/i18n.ts`](src/content/i18n.ts) and create its dictionary.
 
 Routes live under `src/app/[lang]/`. [`src/proxy.ts`](src/proxy.ts) redirects `/` with a 307 to the
@@ -282,4 +286,4 @@ docker pull git.<domain>/josue/homelab-portfolio:latest   # or :sha-<short sha> 
 
 Scaffold (#70) → Dockerfile + health (#71) → CI to GHCR (#72) → apex domain (#73) → content (#74)
 → CV download (#75) → contact via Telegram (#76) → bot protection (#77) → background (#108)
-→ 👾 favicon (#117) → AI/LLM indexing (#118). Email delivery (#78) was dropped: Telegram is enough.
+→ 👾 favicon (#117) → AI/LLM indexing (#118) → projects first + IG DM tester (#165). Email delivery (#78) was dropped: Telegram is enough.

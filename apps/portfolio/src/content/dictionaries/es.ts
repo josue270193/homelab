@@ -11,6 +11,7 @@ export const es: Dictionary = {
     "Fuera del trabajo soy gamer y adicto al helado, y quiero viajar por el mundo para conocer otras culturas e involucrarme con ellas.",
   ],
   downloadCv: "Descargar CV",
+  viewProjects: "Ver proyectos",
   photoAlt: "Foto de Josue Lopez",
   skipToContent: "Saltar al contenido",
   languageLabel: "Idioma",
@@ -51,6 +52,11 @@ export const es: Dictionary = {
       description:
         "Plataforma Docker autoalojada donde corre este sitio: Traefik v3 detrás de un Cloudflare Tunnel, Postgres con backups nocturnos, una API en Spring Boot, alertas de Uptime Kuma a Telegram e imágenes multiarquitectura construidas en GitHub Actions.",
       demos: { whoami: "whoami (eco de la petición)", api: "estado de la API" },
+    },
+    igdm: {
+      description:
+        "Pequeña app web autoalojada para enviar mensajes directos de Instagram: un mismo mensaje a varias personas, repetido a una persona o con una programación semanal. Los mensajes los puede escribir un modelo de IA local (Ollama en la GPU AMD), los envíos van espaciados y se registran en SQLite, y las imágenes multiarquitectura se construyen en Forgejo Actions.",
+      demos: {},
     },
   },
 };

@@ -19,7 +19,7 @@ export function CvButton({ label, locale }: { label: string; locale: Locale }) {
 
   if (!available) return null;
   return (
-    <a href={href} download className={`${buttonClass("primary", "sm")} mt-6`}>
+    <a href={href} download className={buttonClass("secondary")}>
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
       </svg>
