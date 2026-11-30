@@ -11,6 +11,7 @@ export const de: Dictionary = {
     "Privat bin ich Gamer und Eis-Fan und möchte die Welt bereisen, um verschiedene Kulturen kennenzulernen und in sie einzutauchen.",
   ],
   downloadCv: "Lebenslauf herunterladen",
+  viewProjects: "Projekte ansehen",
   photoAlt: "Foto von Josue Lopez",
   skipToContent: "Zum Inhalt springen",
   languageLabel: "Sprache",
@@ -51,6 +52,11 @@ export const de: Dictionary = {
       description:
         "Selbst gehostete Docker-Plattform, auf der diese Seite läuft: Traefik v3 hinter einem Cloudflare Tunnel, Postgres mit nächtlichen Backups, eine Spring-Boot-API, Uptime-Kuma-Alarme per Telegram und Multi-Arch-Images aus GitHub Actions.",
       demos: { whoami: "whoami (Request-Echo)", api: "API-Status" },
+    },
+    igdm: {
+      description:
+        "Kleine selbst gehostete Web-App zum Senden von Instagram-Direktnachrichten: eine Nachricht an mehrere Personen, wiederholt an eine Person oder nach Wochenplan. Die Nachrichten kann ein lokales KI-Modell schreiben (Ollama auf der AMD-GPU), Sendungen laufen mit Abstand und werden in SQLite protokolliert, Multi-Arch-Images entstehen in Forgejo Actions.",
+      demos: {},
     },
   },
 };

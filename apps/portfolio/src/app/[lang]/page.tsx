@@ -57,26 +57,26 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             </p>
           </div>
         </div>
-        <CvButton label={t.downloadCv} locale={lang} />
+        {/* Projects come first: a header button and the first section (#165). */}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <LinkButton href="#projects" variant="primary" newTabHint={t.opensInNewTab}>
+            {t.viewProjects}
+            <span aria-hidden="true">↓</span>
+          </LinkButton>
+          <CvButton label={t.downloadCv} locale={lang} />
+        </div>
         <nav aria-label={t.sectionsLabel} className="mt-8">
           <ul className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-sm">
-            <li><a className={link} href="#about">{t.nav.about}</a></li>
             <li><a className={link} href="#projects">{t.nav.projects}</a></li>
+            <li><a className={link} href="#about">{t.nav.about}</a></li>
             <li><a className={link} href="#contact">{t.nav.contact}</a></li>
           </ul>
         </nav>
       </header>
 
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 space-y-16 px-6 pb-20">
-        <section id="about" aria-labelledby="about-title" className="scroll-mt-8">
-          <SectionTitle id="about-title" index="01">{t.sections.about}</SectionTitle>
-          {t.about.map((p) => (
-            <p key={p} className="mt-4 leading-7 text-muted">{p}</p>
-          ))}
-        </section>
-
         <section id="projects" aria-labelledby="projects-title" className="scroll-mt-8">
-          <SectionTitle id="projects-title" index="02">{t.sections.projects}</SectionTitle>
+          <SectionTitle id="projects-title" index="01">{t.sections.projects}</SectionTitle>
           <ul className="mt-6 space-y-6">
             {projects.map((project) => {
               const texts = t.projects[project.id];
@@ -129,7 +129,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                       {project.demos?.map((demo) => (
                         <li key={demo.id}>
                           <LinkButton href={demo.href} size="sm" newTabHint={t.opensInNewTab}>
-                            {t.live}: {texts.demos[demo.id]}
+                            {t.live}: {texts.demos[demo.id] ?? demo.id}
                           </LinkButton>
                         </li>
                       ))}
@@ -139,6 +139,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               );
             })}
           </ul>
+        </section>
+
+        <section id="about" aria-labelledby="about-title" className="scroll-mt-8">
+          <SectionTitle id="about-title" index="02">{t.sections.about}</SectionTitle>
+          {t.about.map((p) => (
+            <p key={p} className="mt-4 leading-7 text-muted">{p}</p>
+          ))}
         </section>
 
         <section id="contact" aria-labelledby="contact-title" className="scroll-mt-8">
