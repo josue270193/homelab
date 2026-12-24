@@ -303,6 +303,32 @@ Pin or roll back with `PORTFOLIO_TAG=sha-<short sha>` in `.env`: the script depl
 `.env` names, so a pinned tag stays pinned. To pause auto-deploy, remove the key's line from
 `authorized_keys` (the job then fails red).
 
+## IG DM tester auto-deploy (#167)
+
+Same mechanism for the separate repo `josue/ig-dm-tester`: after its `image` workflow publishes on
+`main`, the `deploy` job SSHes to the PC, which runs `scripts/deploy-ig-dm-tester.sh` (pull `app` +
+`web` of the Dockge stack `services/ig-dm-tester`, recreate what changed, wait for healthy). `ollama`
+is never touched, and a changed `compose.yaml` still has to be pasted into Dockge. It has its own
+key, so neither repo can deploy the other.
+
+One-time setup on the PC (from the main checkout, sshd already set up as above):
+
+```sh
+ssh-keygen -t ed25519 -N '' -C forgejo-deploy-ig-dm-tester -f ~/.ssh/forgejo_deploy_ig_dm_tester
+printf 'command="%s",restrict,from="172.16.0.0/12" %s\n' \
+  "$PWD/scripts/deploy-ig-dm-tester.sh" "$(cat ~/.ssh/forgejo_deploy_ig_dm_tester.pub)" >> ~/.ssh/authorized_keys
+
+gt secret set DEPLOY_SSH_KEY -R josue/ig-dm-tester -F ~/.ssh/forgejo_deploy_ig_dm_tester
+printf 'homelab-pc %s\n' "$(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)" \
+  | gt secret set DEPLOY_KNOWN_HOSTS -R josue/ig-dm-tester
+```
+
+Check the key (deploys, and must not run `id`):
+
+```sh
+ssh -i ~/.ssh/forgejo_deploy_ig_dm_tester -o IdentitiesOnly=yes "$USER@172.18.0.1" id
+```
+
 ## Recovery: the PC is lost
 
 Forgejo itself runs on the PC, so losing it means losing the code host too. The GitHub mirror is the

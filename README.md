@@ -162,6 +162,9 @@ The **portfolio** doesn't need this step for image-only changes: CI deploys it a
 ([setup](docs/forgejo.md#portfolio-auto-deploy-151)). Run `scripts/deploy.sh` when the change also
 touches `compose.yaml` or `.env`.
 
+The **IG DM tester** (own repo, Dockge stack) deploys itself the same way via
+`scripts/deploy-ig-dm-tester.sh` (#167, [setup](docs/forgejo.md#ig-dm-tester-auto-deploy-167)).
+
 ## Networks
 
 | Network    | Purpose                                              | Internet egress |
@@ -512,6 +515,8 @@ Dockge lists every folder in `services/` as a stack (`_template` included) and c
 deploy and stop them. Stacks created in the UI are written to `services/<name>/compose.yaml`, so
 they show up in `git status`: commit them through a PR like anything else.
 
+- If a stack's `compose.yaml` sets `name:`, the folder must have the same name. Otherwise Dockge shows
+  the folder as **inactive**, and **Update** pulls the images but never recreates the containers.
 - Dockge does not load the root `.env` (no `--env-file ../../.env`). Put the variables a stack
   needs in its own `services/<name>/.env` (git-ignored), or rely on defaults such as `${DOMAIN:-localhost}`.
 - The main stack (repo root `compose.yaml`: Traefik, Postgres, Dockge itself) is **not** in
